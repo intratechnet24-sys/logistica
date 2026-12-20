@@ -1,0 +1,38 @@
+name: Deploy a producción (FTP)
+
+# Corre automáticamente en cada push a master. Sube por FTP(S) todo lo que
+# esté versionado en el repo (ver .gitignore). Nunca toca lo que NO está en
+# git: .env, vendor/, writable/cache|logs|session|uploads/*, public/uploads/*
+# ni /uploads/* — esos quedan exactamente como estén en el servidor.
+#
+# Requiere 3 secrets en Settings → Secrets and variables → Actions:
+#   FTP_SERVER    — host FTP
+#   FTP_USERNAME  — usuario FTP (la cuenta ya parada en public_html/logistica)
+#   FTP_PASSWORD  — contraseña de esa cuenta
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+jobs:
+  ftp-deploy:
+    name: Subir por FTP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy por FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          server-dir: ./
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
