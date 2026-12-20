@@ -1,0 +1,25 @@
+{
+  "name": "Logística — Gestión de Reparto",
+  "short_name": "Logística",
+  "description": "Circuitos de reparto con registro de visitas GPS",
+  "start_url": "circuitos",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#f05010",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "acces-icono-cuadrado.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "acces-icono-cuadrado.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
