@@ -1,0 +1,45 @@
+name: Deploy a producción — Thorkell (FTP)
+
+# Corre automáticamente en cada push a master, junto con deploy.yml (logística/
+# Avícola del Sur) — mismo código, otra cuenta de hosting totalmente separada.
+# Sube por FTP(S) todo lo que esté versionado en el repo (ver .gitignore).
+# Nunca toca lo que NO está en git: .env, vendor/, writable/cache|logs|session|
+# uploads/*, public/uploads/* ni /uploads/* — esos quedan como estén en el
+# servidor de Thorkell.
+#
+# Requiere 3 secrets propios (distintos de los de logística/staging, porque
+# es una cuenta de hosting distinta):
+#   FTP_THORKELL_SERVER
+#   FTP_THORKELL_USERNAME
+#   FTP_THORKELL_PASSWORD
+#
+# El FTP de esta cuenta deja parado directo en la raíz del sitio (server-dir
+# = ./), a diferencia de logística/staging que comparten una cuenta apuntada
+# a public_html.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+jobs:
+  ftp-deploy-thorkell:
+    name: Subir por FTP a Thorkell
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy por FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_THORKELL_SERVER }}
+          username: ${{ secrets.FTP_THORKELL_USERNAME }}
+          password: ${{ secrets.FTP_THORKELL_PASSWORD }}
+          protocol: ftps
+          server-dir: ./
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
