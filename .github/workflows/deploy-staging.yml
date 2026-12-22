@@ -1,10 +1,16 @@
 name: Deploy a staging (FTP)
 
-# Corre automáticamente en cada push a develop. Sube por FTP(S) a
+# Corre automáticamente en cada push a develop. Sube por FTPS a
 # staging/ dentro de la cuenta FTP (cuya raíz ya es public_html), hermana de
 # logistica/ que es donde deploya producción — ver deploy.yml. Misma cuenta
-# FTP para las dos, cada workflow solo cambia el server-dir. Nunca toca lo
-# que NO está en git (.env propio de staging, vendor/, writable/*, uploads/*).
+# FTP para las dos, cada workflow solo cambia el directorio destino. Nunca
+# toca lo que NO está en git (.env propio de staging, vendor/, writable/*,
+# uploads/*) porque mirror corre sin --delete.
+#
+# Usa lftp en vez de una Action de Marketplace: el servidor de este hosting
+# resetea el socket de datos (ECONNRESET) con la librería basic-ftp que usan
+# las Actions típicas de deploy FTP al crear carpetas nuevas; lftp maneja
+# mejor este tipo de servidor FTPS.
 #
 # Requiere los mismos 3 secrets que deploy.yml:
 #   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
@@ -22,18 +28,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Deploy por FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          server-dir: staging/
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/.github/**
-            **/.claude
-            **/.claude/**
+      - name: Instalar lftp
+        run: sudo apt-get update -y && sudo apt-get install -y lftp
+
+      - name: Subir por FTP a staging
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "ftps://$FTP_SERVER" -e "
+            set ssl:verify-certificate no;
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set net:max-retries 3;
+            set net:timeout 30;
+            mirror -R --verbose --exclude-glob='.git*' --exclude='.github/' --exclude='.claude/' . staging/;
+            bye
+          "
