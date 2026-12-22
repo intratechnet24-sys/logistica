@@ -5,9 +5,11 @@ name: Deploy a producción (FTP)
 # git: .env, vendor/, writable/cache|logs|session|uploads/*, public/uploads/*
 # ni /uploads/* — esos quedan exactamente como estén en el servidor.
 #
-# Requiere 3 secrets en Settings → Secrets and variables → Actions:
+# Requiere 3 secrets en Settings → Secrets and variables → Actions (los mismos
+# que usa deploy-staging.yml — la cuenta FTP apunta a la raíz de public_html,
+# cada workflow solo cambia el server-dir):
 #   FTP_SERVER    — host FTP
-#   FTP_USERNAME  — usuario FTP (la cuenta ya parada en public_html/logistica)
+#   FTP_USERNAME  — usuario FTP (con acceso a public_html)
 #   FTP_PASSWORD  — contraseña de esa cuenta
 
 on:
@@ -30,7 +32,7 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          server-dir: ./
+          server-dir: public_html/logistica/
           dangerous-clean-slate: false
           exclude: |
             **/.git*

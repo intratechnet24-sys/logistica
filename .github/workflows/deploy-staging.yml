@@ -1,0 +1,37 @@
+name: Deploy a staging (FTP)
+
+# Corre automáticamente en cada push a develop. Sube por FTP(S) a
+# public_html/staging/ (hermana de public_html/logistica, que es donde
+# deploya producción — ver deploy.yml). Misma cuenta FTP para las dos, cada
+# workflow solo cambia el server-dir. Nunca toca lo que NO está en git
+# (.env propio de staging, vendor/, writable/*, uploads/*).
+#
+# Requiere los mismos 3 secrets que deploy.yml:
+#   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch: {}
+
+jobs:
+  ftp-deploy-staging:
+    name: Subir por FTP a staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy por FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          server-dir: public_html/staging/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
