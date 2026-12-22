@@ -35,3 +35,5 @@ jobs:
             **/.git*
             **/.git*/**
             **/.github/**
+            **/.claude
+            **/.claude/**
