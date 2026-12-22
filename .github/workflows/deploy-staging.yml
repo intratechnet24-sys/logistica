@@ -1,10 +1,10 @@
 name: Deploy a staging (FTP)
 
 # Corre automáticamente en cada push a develop. Sube por FTP(S) a
-# public_html/staging/ (hermana de public_html/logistica, que es donde
-# deploya producción — ver deploy.yml). Misma cuenta FTP para las dos, cada
-# workflow solo cambia el server-dir. Nunca toca lo que NO está en git
-# (.env propio de staging, vendor/, writable/*, uploads/*).
+# staging/ dentro de la cuenta FTP (cuya raíz ya es public_html), hermana de
+# logistica/ que es donde deploya producción — ver deploy.yml. Misma cuenta
+# FTP para las dos, cada workflow solo cambia el server-dir. Nunca toca lo
+# que NO está en git (.env propio de staging, vendor/, writable/*, uploads/*).
 #
 # Requiere los mismos 3 secrets que deploy.yml:
 #   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
@@ -29,7 +29,7 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          server-dir: public_html/staging/
+          server-dir: staging/
           dangerous-clean-slate: false
           exclude: |
             **/.git*
