@@ -4,13 +4,19 @@ name: Deploy a staging (FTP)
 # staging/ dentro de la cuenta FTP (cuya raíz ya es public_html), hermana de
 # logistica/ que es donde deploya producción — ver deploy.yml. Misma cuenta
 # FTP para las dos, cada workflow solo cambia el directorio destino. Nunca
-# toca lo que NO está en git (.env propio de staging, vendor/, writable/*,
-# uploads/*) porque mirror corre sin --delete.
+# toca lo que NO está en git (.env propio de staging, writable/*, uploads/*)
+# porque mirror corre sin --delete.
+#
+# vendor/ no se versiona en git (es generado), así que se instala acá mismo
+# con composer antes de subir, y sí se incluye en el mirror (a diferencia de
+# .git*/.github/.claude que se excluyen).
 #
 # Usa lftp en vez de una Action de Marketplace: el servidor de este hosting
 # resetea el socket de datos (ECONNRESET) con la librería basic-ftp que usan
 # las Actions típicas de deploy FTP al crear carpetas nuevas; lftp maneja
-# mejor este tipo de servidor FTPS.
+# mejor este tipo de servidor FTPS. ftp:// + ssl-force = FTPS explícito
+# (AUTH TLS sobre el 21), que es lo que requiere este servidor — ftps://
+# en lftp es FTPS implícito (puerto 990) y no sirve acá.
 #
 # Requiere los mismos 3 secrets que deploy.yml:
 #   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
@@ -28,6 +34,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Instalar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+
+      - name: Instalar dependencias de Composer
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
       - name: Instalar lftp
         run: sudo apt-get update -y && sudo apt-get install -y lftp
 
@@ -38,7 +52,6 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "ftp://$FTP_SERVER" -e "
-            debug 3;
             set ssl:verify-certificate no;
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
